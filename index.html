@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniPick - 취향 맞춤 애니메이션 추천</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            900: '#881337',
+                            accent: '#8b5cf6',
+                            neon: '#00f0ff',
+                            darkBg: '#0b0c10',
+                            cardBg: '#161822',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Pretendard', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #0b0c10;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism utility */
+        .glass-panel {
+            background: rgba(22, 24, 34, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card {
+            background: rgba(30, 32, 47, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(139, 92, 246, 0.4);
+            box-shadow: 0 12px 30px -10px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0c10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2d3d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b5cf6;
+        }
+
+        /* Neon Glow Text & Effects */
+        .neon-glow-pink {
+            text-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
+        }
+        .neon-glow-purple {
+            text-shadow: 0 0 12px rgba(139, 92, 246, 0.6);
+        }
+        .neon-border {
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Pulse Animations */
+        @keyframes subtlePulse {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+        .animate-subtle-pulse {
+            animation: subtlePulse 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-brand-accent selection:text-white">
+
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-gray-800/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('quiz')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-500 to-brand-accent flex items-center justify-center shadow-lg shadow-brand-500/30">
+                    <i class="fa-solid font-bold text-white text-xl fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-brand-500 via-purple-400 to-brand-neon">
+                        AniPick
+                    </span>
+                    <span class="hidden sm:inline-block text-xs bg-brand-accent/20 text-brand-accent px-2 py-0.5 rounded-full ml-2 font-medium border border-brand-accent/30">
+                        AI 취향분석
+                    </span>
+                </div>
+            </div>
+
+            <!-- Nav Links -->
+            <nav class="flex items-center space-x-1 sm:space-x-3">
+                <button onclick="switchTab('quiz')" id="nav-btn-quiz" class="px-3 py-2 rounded-lg text-sm font-semibold text-white bg-brand-accent/20 border border-brand-accent/40 transition-all">
+                    <i class="fa-solid fa-compass mr-1.5 text-brand-accent"></i>취향 추천받기
+                </button>
+                <button onclick="switchTab('browse')" id="nav-btn-browse" class="px-3 py-2 rounded-lg text-sm font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-all">
+                    <i class="fa-solid fa-list-ul mr-1.5 text-purple-400"></i>전체 탐색
+                </button>
+                <button onclick="switchTab('favorites')" id="nav-btn-favorites" class="px-3 py-2 rounded-lg text-sm font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-all relative">
+                    <i class="fa-solid fa-heart mr-1.5 text-pink-500"></i>보관함
+                    <span id="favorite-count" class="ml-1 px-1.5 py-0.5 text-xs bg-pink-500/80 text-white rounded-full font-bold">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- TAB 1: QUIZ & PREFERENCE SELECTOR PAGE -->
+        <section id="tab-quiz" class="transition-all duration-300">
+            <!-- Hero Title -->
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <div class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-brand-accent/10 border border-brand-accent/30 text-brand-accent text-xs font-semibold mb-4">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>빅데이터 기반 애니메이션 나침반</span>
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-4 leading-tight">
+                    당신의 인생작을 찾아드립니다<br>
+                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-pink-500 via-purple-400 to-cyan-400">
+                        취향 맞춤 애니 추천
+                    </span>
+                </h1>
+                <p class="text-gray-400 text-sm sm:text-base leading-relaxed">
+                    선호하는 장르, 마음에 드는 분위기, 몰입하고 싶은 전개 스타일을 몇 가지만 선택하세요.<br class="hidden sm:inline">
+                    최고의 알고리즘이 만족도 높은 최고의 명작을 정밀하게 추출해 드립니다.
+                </p>
+            </div>
+
+            <!-- Quiz Wizard Card -->
+            <div class="max-w-3xl mx-auto glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden border border-gray-800">
+                <!-- Decorative Glow Backgrounds -->
+                <div class="absolute -top-20 -right-20 w-60 h-60 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-20 -left-20 w-60 h-60 bg-pink-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Wizard Progress Bar -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-2 text-xs text-gray-400 font-semibold">
+                        <span id="step-indicator">STEP 1 OF 4</span>
+                        <span id="step-title-display">선호하는 장르 선택</span>
+                    </div>
+                    <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
+                        <div id="quiz-progress" class="bg-gradient-to-r from-pink-500 to-brand-accent h-full w-1/4 transition-all duration-500 rounded-full"></div>
+                    </div>
+                </div>
+
+                <form id="quiz-form" onsubmit="event.preventDefault();">
+                    
+                    <!-- STEP 1: Genres -->
+                    <div class="quiz-step active" id="step-1">
+                        <h2 class="text-xl font-bold text-white mb-2 flex items-center">
+                            <i class="fa-solid fa-masks-theater text-brand-500 mr-2"></i>어떤 장르를 즐겨 보시나요?
+                        </h2>
+                        <p class="text-xs text-gray-400 mb-6">다수 선택 가능합니다 (최소 1개 이상 선택해 주세요)</p>
+                        
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="genre-options-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Mood & Atmosphere -->
+                    <div class="quiz-step hidden" id="step-2">
+                        <h2 class="text-xl font-bold text-white mb-2 flex items-center">
+                            <i class="fa-solid fa-face-smile-beam text-purple-400 mr-2"></i>원하시는 분위기 및 감성은 무엇인가요?
+                        </h2>
+                        <p class="text-xs text-gray-400 mb-6">작품 전반에 흐르는 인상을 선택하세요</p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="mood-options-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Pacing & Plot Style -->
+                    <div class="quiz-step hidden" id="step-3">
+                        <h2 class="text-xl font-bold text-white mb-2 flex items-center">
+                            <i class="fa-solid fa-gauge-high text-cyan-400 mr-2"></i>어떤 전개 방식과 스토리 스타일을 선호하시나요?
+                        </h2>
+                        <p class="text-xs text-gray-400 mb-6">스토리몰입을 지배하는 주요 스타일입니다</p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="pace-options-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: Format & Era & OTT -->
+                    <div class="quiz-step hidden" id="step-4">
+                        <h2 class="text-xl font-bold text-white mb-2 flex items-center">
+                            <i class="fa-solid fa-tv text-pink-400 mr-2"></i>시청 환경 및 선호 조건
+                        </h2>
+                        <p class="text-xs text-gray-400 mb-6">원하는 작품 분량과 이용 중인 OTT를 선택하면 더욱 편리합니다</p>
+                        
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">선호 분량 / 포맷</label>
+                                <div class="grid grid-cols-3 gap-2" id="length-options-container">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">이용 중인 OTT 서비스 (선택)</label>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="ott-options-container">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Wizard Control Buttons -->
+                    <div class="mt-8 pt-6 border-t border-gray-800 flex justify-between items-center">
+                        <button type="button" id="prev-btn" onclick="moveQuizStep(-1)" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 transition-all invisible">
+                            <i class="fa-solid fa-arrow-left mr-2"></i>이전
+                        </button>
+                        
+                        <button type="button" id="next-btn" onclick="moveQuizStep(1)" class="px-7 py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-brand-500 to-brand-accent hover:from-brand-600 hover:to-purple-600 shadow-lg shadow-brand-500/25 transition-all flex items-center">
+                            다음 단계<i class="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+
+                        <button type="button" id="submit-quiz-btn" onclick="calculateAndShowResults()" class="hidden px-8 py-3 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-pink-500 via-purple-600 to-cyan-500 hover:brightness-110 shadow-xl shadow-purple-500/30 transition-all flex items-center animate-pulse">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-2 text-yellow-300"></i>추천 결과 확인하기!
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </section>
+
+
+        <!-- TAB 2: RECOMMENDATION RESULT PAGE -->
+        <section id="tab-results" class="hidden transition-all duration-300">
+            <!-- Result Header Banner -->
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 mb-8 border border-brand-accent/30 relative overflow-hidden">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                    <div>
+                        <div class="inline-flex items-center space-x-2 bg-pink-500/10 border border-pink-500/30 text-pink-400 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>맞춤형 취향 분석 완료</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-black text-white">
+                            고객님의 취향에 매칭된 <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400" id="result-count-text">0개의 추천작</span>
+                        </h2>
+                        <p class="text-gray-400 text-sm mt-1" id="user-preference-summary-text">
+                            분석된 선호 키워드: 로맨스, 감동적, 탄탄한 복선
+                        </p>
+                    </div>
+
+                    <!-- Action Controls -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="switchTab('quiz')" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold text-gray-200 transition-all border border-gray-700 flex items-center">
+                            <i class="fa-solid fa-rotate-right mr-2 text-brand-accent"></i>다시 테스트하기
+                        </button>
+                        <button onclick="shareResults()" class="px-4 py-2.5 rounded-xl bg-brand-accent/20 hover:bg-brand-accent/30 text-xs font-bold text-purple-300 border border-brand-accent/40 transition-all flex items-center">
+                            <i class="fa-solid fa-share-nodes mr-2"></i>결과 공유하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sorting & Filter Strip for Results -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400">정렬:</span>
+                    <button onclick="sortResults('match')" id="sort-match" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-accent text-white border border-brand-accent transition-all">
+                        매칭률 높은순
+                    </button>
+                    <button onclick="sortResults('rating')" id="sort-rating" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:text-white transition-all">
+                        평점 높은순
+                    </button>
+                </div>
+
+                <div class="text-xs text-gray-400 flex items-center">
+                    <i class="fa-solid fa-circle-info text-brand-accent mr-1.5"></i>
+                    카드 클릭 시 세부 줄거리 및 상세 정보를 확인할 수 있습니다.
+                </div>
+            </div>
+
+            <!-- Recommendation Results Grid -->
+            <div id="recommendation-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamically rendered anime result cards -->
+            </div>
+        </section>
+
+
+        <!-- TAB 3: BROWSE ALL ANIME CATALOG -->
+        <section id="tab-browse" class="hidden transition-all duration-300">
+            <!-- Search & Quick Filters -->
+            <div class="glass-panel rounded-2xl p-6 mb-8 border border-gray-800">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-black text-white">전체 애니메이션 라이브러리</h2>
+                        <p class="text-xs text-gray-400 mt-1">인기 명작부터 최신 히트작까지 모두 탐색해 보세요.</p>
+                    </div>
+                    <!-- Search Input -->
+                    <div class="relative w-full md:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+                        <input type="text" id="browse-search-input" oninput="filterBrowseCatalog()" placeholder="제목, 장르 검색..." class="w-full bg-gray-900/90 border border-gray-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brand-accent transition-all">
+                    </div>
+                </div>
+
+                <!-- Tag Filters -->
+                <div class="space-y-3">
+                    <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none" id="browse-genre-tags">
+                        <span class="text-xs font-bold text-gray-400 mr-2 flex-shrink-0">장르:</span>
+                        <button onclick="toggleBrowseGenreFilter('ALL')" class="genre-filter-btn active px-3 py-1 rounded-full text-xs font-bold bg-brand-accent text-white flex-shrink-0">전체</button>
+                        <!-- Dynamic Genre tags inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Browse Catalog Grid -->
+            <div id="browse-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamically rendered catalog -->
+            </div>
+        </section>
+
+
+        <!-- TAB 4: FAVORITES / BOOKMARKS -->
+        <section id="tab-favorites" class="hidden transition-all duration-300">
+            <div class="glass-panel rounded-2xl p-6 mb-8 border border-gray-800">
+                <h2 class="text-2xl font-black text-white flex items-center">
+                    <i class="fa-solid fa-heart text-pink-500 mr-3"></i>내가 보관한 애니메이션
+                </h2>
+                <p class="text-xs text-gray-400 mt-1">다음에 볼 작품으로 저장한 나의 위시리스트입니다.</p>
+            </div>
+
+            <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamically rendered favorited items -->
+            </div>
+
+            <div id="favorites-empty" class="hidden text-center py-16 glass-panel rounded-2xl border border-gray-800">
+                <i class="fa-solid fa-bookmark text-5xl text-gray-600 mb-4"></i>
+                <h3 class="text-lg font-bold text-gray-300 mb-1">보관함이 비어있습니다</h3>
+                <p class="text-xs text-gray-500 mb-6">맘에 드는 애니메이션 하트 아이콘을 눌러 저장해 보세요!</p>
+                <button onclick="switchTab('quiz')" class="px-5 py-2.5 bg-brand-accent text-white text-xs font-bold rounded-xl hover:bg-purple-600 transition-all">
+                    취향 추천받으러 가기
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+
+    <!-- ANIME DETAIL MODAL -->
+    <div id="detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden transition-opacity duration-300">
+        <div class="relative w-full max-w-2xl glass-panel rounded-3xl overflow-hidden border border-gray-700 shadow-2xl max-h-[90vh] flex flex-col my-auto">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/60 text-gray-300 hover:text-white hover:bg-black flex items-center justify-center transition-all border border-white/10">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="overflow-y-auto custom-scrollbar">
+                <!-- Modal Banner Art -->
+                <div class="relative h-64 sm:h-72 w-full overflow-hidden">
+                    <img id="modal-img" src="" alt="Anime Cover" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-brand-darkBg via-brand-darkBg/60 to-transparent"></div>
+                    
+                    <div class="absolute bottom-4 left-6 right-6">
+                        <div class="flex items-center space-x-2 mb-2" id="modal-badges">
+                            <!-- Badges -->
+                        </div>
+                        <h2 id="modal-title" class="text-2xl sm:text-3xl font-black text-white drop-shadow-md">작품 제목</h2>
+                        <p id="modal-sub-title" class="text-xs text-gray-300 mt-0.5">Title Original</p>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="p-6 space-y-6">
+                    <!-- Key Recommendation Reason (if present) -->
+                    <div id="modal-reason-box" class="hidden p-4 rounded-2xl bg-brand-accent/15 border border-brand-accent/30 text-xs text-purple-200">
+                        <div class="font-bold text-brand-accent flex items-center mb-1">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-2"></i>이 작품을 추천하는 이유
+                        </div>
+                        <p id="modal-reason-text">이유 내용...</p>
+                    </div>
+
+                    <!-- Meta Quick Stats -->
+                    <div class="grid grid-cols-3 gap-3 text-center bg-gray-900/60 p-3 rounded-xl border border-gray-800 text-xs">
+                        <div>
+                            <span class="block text-gray-400 text-[10px] uppercase font-semibold">평점</span>
+                            <span id="modal-rating" class="font-bold text-yellow-400 text-sm">★ 4.9</span>
+                        </div>
+                        <div>
+                            <span class="block text-gray-400 text-[10px] uppercase font-semibold">방영 분량</span>
+                            <span id="modal-episodes" class="font-bold text-gray-200 text-sm">24화</span>
+                        </div>
+                        <div>
+                            <span class="block text-gray-400 text-[10px] uppercase font-semibold">제작년도</span>
+                            <span id="modal-year" class="font-bold text-gray-200 text-sm">2023</span>
+                        </div>
+                    </div>
+
+                    <!-- Synopsis -->
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-200 mb-2 flex items-center">
+                            <i class="fa-solid fa-align-left text-brand-500 mr-2"></i>줄거리
+                        </h3>
+                        <p id="modal-synopsis" class="text-xs text-gray-300 leading-relaxed">
+                            줄거리 내용...
+                        </p>
+                    </div>
+
+                    <!-- OTT Platforms -->
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-200 mb-2 flex items-center">
+                            <i class="fa-solid fa-play text-cyan-400 mr-2"></i>감상 가능한 OTT
+                        </h3>
+                        <div id="modal-ott-tags" class="flex flex-wrap gap-2">
+                            <!-- OTT Badges -->
+                        </div>
+                    </div>
+
+                    <!-- Modal Action Footer -->
+                    <div class="pt-4 border-t border-gray-800 flex items-center justify-between">
+                        <button id="modal-fav-btn" onclick="" class="px-4 py-2.5 rounded-xl border border-pink-500/40 bg-pink-500/10 text-pink-400 hover:bg-pink-500 hover:text-white text-xs font-bold transition-all flex items-center">
+                            <i class="fa-solid fa-heart mr-2"></i>보관함 저장
+                        </button>
+                        <a id="modal-search-link" href="#" target="_blank" class="px-5 py-2.5 rounded-xl bg-brand-accent hover:bg-purple-600 text-white text-xs font-bold transition-all flex items-center shadow-lg shadow-purple-500/20">
+                            <i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>정보 검색하기
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 glass-panel border border-brand-accent/50 px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-brand-neon text-lg"></i>
+        <span id="toast-msg" class="text-xs font-bold text-white">메시지 내용</span>
+    </div>
+
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800/80 mt-16 py-8 glass-panel text-center text-xs text-gray-500">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-medium text-gray-400 mb-2">AniPick © 2026 - AI 기반 애니메이션 맞춤 추천 플랫폼</p>
+            <p class="text-[11px] text-gray-600">본 서비스는 개인 취향 분석 데이터셋 기반 알고리즘으로 작품을 추천합니다.</p>
+        </div>
+    </footer>
+
+
+    <script>
+        // Comprehensive Anime Database (30 High quality diverse titles)
+        const animeDatabase = [
+            {
+                id: 1,
+                title: "진격의 거인",
+                subTitle: "Attack on Titan",
+                genres: ["액션", "다크판타지", "추리/스릴러"],
+                moods: ["어둡고 진지함", "짜릿한 액션", "긴장감 넘침"],
+                pacing: ["빠른 전개", "탄탄한 복선과 반전"],
+                format: "TV (장편)",
+                episodes: "89화 (완결)",
+                year: "2013-2023",
+                rating: 4.9,
+                ott: ["라프텔", "넷플릭스", "티빙", "웨이브"],
+                img: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80",
+                synopsis: "인류를 위협하는 거대한 식인 거인들과 이를 막기 위해 벽을 쌓고 살아가는 인류. 거인의 출현으로 어머니를 잃은 에렌 예거는 거인 박멸을 위해 조사병단에 입단한다. 거인의 정체와 세계의 숨겨진 비밀이 드러나면서 거대한 전란이 시작된다.",
+                reason: "어둡고 진지한 아포칼립스 세계관과 예측을 불허하는 충격적인 복선 및 스릴 넘치는 입체기동 액션을 좋아하신다면 단연 최고의 만족도를 선사합니다."
+            },
+            {
+                id: 2,
+                title: "장송의 프리렌",
+                subTitle: "Frieren: Beyond Journey's End",
+                genres: ["판타지", "슬라이스 오브 라이프/일상", "드라마"],
+                moods: ["잔잔하고 힐링", "감동적임", "여운이 남는"],
+                pacing: ["잔잔하고 깊이있음", "감성적 표현"],
+                format: "TV (중편)",
+                episodes: "28화",
+                year: "2023",
+                rating: 4.95,
+                ott: ["라프텔", "넷플릭스", "티빙"],
+                img: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80",
+                synopsis: "마왕을 타도한 용사 일행의 마법사 엘프 프리렌. 수명이 수천 년인 그녀에게 동료들과의 10년의 여행은 찰나에 불과했다. 동료 용사 힘멜의 죽음 이후, 프리렌은 인간을 더 잘 이해하기 위한 새로운 여정을 떠난다.",
+                reason: "잔잔하지만 가슴 시린 감동과 아름다운 연출, 여행에서 느껴지는 인연의 소중함을 깊게 음미하고 싶은 분에게 완벽히 어울립니다."
+            },
+            {
+                id: 3,
+                title: "귀멸의 칼날",
+                subTitle: "Demon Slayer",
+                genres: ["액션", "시대극/판타지"],
+                moods: ["짜릿한 액션", "가족애/감동", "화려한 비주얼"],
+                pacing: ["빠른 전개", "자극적인 사이다"],
+                format: "TV (중편)",
+                episodes: "50+화",
+                year: "2019-2024",
+                rating: 4.85,
+                ott: ["라프텔", "넷플릭스", "티빙", "디즈니+"],
+                img: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=800&q=80",
+                synopsis: "혈귀에게 가족을 잃고 유일하게 살아남은 여동생 네즈코마저 혈귀로 변해버린 카마도 탄지로. 여동생을 인간으로 되돌리고 가족의 원수를 갚기 위해 귀살대에 입단하여 전투를 시작한다.",
+                reason: "압도적인 작화와 연출력, 몰입도 높은 연출 및 혈귀와의 자극적이고 스릴 넘치는 칼싸움 액션을 원할 때 최우선 추천작입니다."
+            },
+            {
+                id: 4,
+                title: "봇치 더 록!",
+                subTitle: "Bocchi the Rock!",
+                genres: ["슬라이스 오브 라이프/일상", "코미디", "음악"],
+                moods: ["가볍고 유쾌함", "공감되는 유머", "힐링/따뜻함"],
+                pacing: ["유쾌한 템포", "빠른 전개"],
+                format: "TV (단편)",
+                episodes: "12화",
+                year: "2022",
+                rating: 4.9,
+                ott: ["라프텔", "넷플릭스", "티빙"],
+                img: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80",
+                synopsis: "극심한 소심함과 아웃사이더 기질을 가졌지만 기타 연주력만큼은 수준급인 고교생 고토 히토리(봇치). 우연한 기회로 '결속밴드'에 합류하게 되며 펼쳐지는 병맛 유머와 감동의 밴드 성장 스토리가 전개된다.",
+                reason: "내향인들의 깊은 공감을 자아내는 미친 센스의 기발한 연출과 최고 품질의 밴드 음악 및 유쾌한 코미디가 어우러집니다."
+            },
+            {
+                id: 5,
+                title: "스파이 패밀리",
+                subTitle: "SPY x FAMILY",
+                genres: ["코미디", "액션", "일상/가족"],
+                moods: ["가볍고 유쾌함", "힐링/따뜻함", "귀여움"],
+                pacing: ["유쾌한 템포"],
+                format: "TV (중편)",
+                episodes: "37화",
+                year: "2022-2023",
+                rating: 4.8,
+                ott: ["라프텔", "넷플릭스", "티빙", "디즈니+"],
+                img: "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=800&q=80",
+                synopsis: "세계 평화를 위해 임무를 수행해야 하는 스파이 '로이드', 초능력자 양녀 '아냐', 그리고 암살자 아내 '요르'. 서로의 정체를 숨긴 채 위장 가족을 만든 이들의 아슬아슬하고 따뜻한 스파이 첩보 코미디.",
+                reason: "남녀노소 누구나 웃으며 즐길 수 있는 매력적인 캐릭터들과 따뜻한 휴머니즘, 가볍게 볼 수 있는 완성도 높은 작품입니다."
+            },
+            {
+                id: 6,
+                title: "슈타인즈 게이트",
+                subTitle: "Steins;Gate",
+                genres: ["SF/타임루프", "추리/스릴러"],
+                moods: ["어둡고 진지함", "소름돋는 반전", "긴장감 넘침"],
+                pacing: ["탄탄한 복선과 반전", "몰입감 높은 중후반"],
+                format: "TV (중편)",
+                episodes: "24화 (완결)",
+                year: "2011",
+                rating: 4.92,
+                ott: ["라프텔"],
+                img: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80",
+                synopsis: "중2병 대학생 오카베 린타로는 동아리 연구소에서 우연히 과거로 메시지를 보낼 수 있는 '전화레인지'를 개발한다. 과거를 개입하면서 세계선이 변동되고, 치명적인 비극을 막기 위해 시공간을 넘나드는 타임루프 싸움이 시작된다.",
+                reason: "타임루프 SF 스릴러 분야의 불후의 명작! 촘촘하게 쌓아올린 복선들이 후반부에 한 번에 폭발하는 쾌감을 경험하실 수 있습니다."
+            },
+            {
+                id: 7,
+                title: "하이큐!!",
+                subTitle: "Haikyu!!",
+                genres: ["스포츠", "학원/청춘"],
+                moods: ["짜릿한 열정", "감동적임", "사이다"],
+                pacing: ["빠른 전개", "몰입감 최상"],
+                format: "TV (장편)",
+                episodes: "85화+",
+                year: "2014-2020",
+                rating: 4.9,
+                ott: ["라프텔", "넷플릭스", "티빙"],
+                img: "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80",
+                synopsis: "키는 작지만 압도적인 점프력을 지닌 히나타 쇼요와 천재 세터 카게야마 토비오. 과거 배구 강호였으나 떨어진 카라스노 고교 배구부에서 만나 전국 대회를 향해 도전하는 뜨거운 청춘 스포츠극.",
+                reason: "버릴 캐릭터가 하나도 없는 뜨거운 팀워크, 실제 경기장에 있는 듯한 뛰어난 박진감과 깊은 청춘의 감동을 선사합니다."
+            },
+            {
+                id: 8,
+                title: "최애의 아이",
+                subTitle: "Oshi no Ko",
+                genres: ["드라마", "추리/스릴러", "연예계"],
+                moods: ["반전 요소", "어둡고 진지함", "몰입감 높음"],
+                pacing: ["빠른 전개", "탄탄한 복선과 반전"],
+                format: "TV (중편)",
+                episodes: "24화",
+                year: "2023-2024",
+                rating: 4.88,
+                ott: ["라프텔", "넷플릭스", "티빙"],
+                img: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80",
+                synopsis: "시골 산부인과 의사인 고로는 자신이 응원하는 전설적인 아이돌 아이의 의문스러운 비밀과 직면하고, 어둠의 사건에 휘말린다. 연예계의 어두운 이면과 미스터리한 복수극이 화려한 무대 뒤에서 숨 가쁘게 전개된다.",
+                reason: "화려한 아이돌 연예계 뒷편에 숨겨진 어두운 미스터리와 복수극. 1화부터 엄청난 파급력을 선사하는 충격적 모놀로그."
+            },
+            {
+                id: 9,
+                title: "주술회전",
+                subTitle: "Jujutsu Kaisen",
+                genres: ["액션", "다크판타지"],
+                moods: ["짜릿한 액션", "어둡고 진지함", "화려함"],
+                pacing: ["빠른 전개", "자극적인 사이다"],
+                format: "TV (중편)",
+                episodes: "47화+",
+                year: "2020-2023",
+                rating: 4.8,
+                ott: ["라프텔", "넷플릭스", "티빙"],
+                img: "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=800&q=80",
+                synopsis: "경이로운 신체 능력을 가졌지만 평범하게 살고 싶었던 이타도리 유지. 악의 근원인 '저주'의 손가락을 삼키게 되며 자신의 영혼에 저주의 왕을 숙성시키게 된다. 저주를 퇴치하는 주술사들의 목숨을 건 배틀.",
+                reason: "세계 최고 수준의 액션 작화와 간지 나는 주술 연출, 스타일리시한 캐릭터들이 펼치는 최고의 트렌디 배틀물입니다."
+            },
+            {
+                id: 10,
+                title: "약사의 혼잣말",
+                subTitle: "The Apothecary Diaries",
+                genres: ["추리/스릴러", "시대극/드라마"],
+                moods: ["머리 쓰는 두뇌싸움", "유쾌함", "흥미진진"],
+                pacing: ["탄탄한 복선과 반전", "잔잔하지만 매혹적"],
+                format: "TV (중편)",
+                episodes: "24화",
+                year: "2023-2024",
+                rating: 4.87,
+                ott: ["라프텔", "넷플릭스", "티빙"],
+                img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80",
+                synopsis: "유곽에서 약사로 일하다 궁궐 후궁의 궁녀로 납치되듯 팔려간 약학 지식 마니아 마오마오. 궁궐 내에서 벌어지는 의문스러운 중독 사건과 미스터리한 음모들을 그녀의 해박한 의약 지식으로 해결해 나간다.",
+                reason: "매력 만점의 독특한 주인공, 궁중 내 추리 미스터리의 묘미와 로맨틱한 밀당 요소를 겸비해 몰입도가 매우 뛰어납니다."
+            },
+            {
+                id: 11,
+                title: "너의 이름은.",
+                subTitle: "Your Name.",
+                genres: ["로맨스", "SF/타임루프", "극장판"],
+                moods: ["감동적임", "여운이 남는", "아름다운 비주얼"],
+                pacing: ["감성적 표현", "탄탄한 복선과 반전"],
+                format: "극장판",
+                episodes: "1편 (106분)",
+                year: "2016",
+                rating: 4.9,
+                ott: ["라프텔", "넷플릭스", "티빙", "웨이브"],
+                img: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80",
+                synopsis: "도쿄에 사는 남고생 타키와 시골 마을에 사는 여고생 미츠하. 서로 몸이 바뀌는 이상 현상을 경험하게 된다. 시공간을 초월한 운명적인 인연과 1,000년 만에 다가오는 혜성의 비밀이 교차한다.",
+                reason: "신카이 마코토 감독 특유의 환상적인 영상미와 감성을 자극하는 OST, 깊은 운명적 로맨스 잔상을 원하는 분에게 완벽합니다."
+            },
+            {
+                id: 12,
+                title: "바이올렛 에버가든",
+                subTitle: "Violet Evergarden",
+                genres: ["드라마", "슬라이스 오브 라이프/일상"],
+                moods: ["감동적임", "여운이 남는", "힐링/따뜻함"],
+                pacing: ["잔잔하고 깊이있음"],
+                format: "TV (단편)",
+                episodes: "13화 + 극장판",
+                year: "2018",
+                rating: 4.93,
+                ott: ["넷플릭스", "라프텔"],
+                img: "https://images.unsplash.com/photo-1499209974431-9dac3ada00d7?auto=format&fit=crop&w=800&q=80",
+                synopsis: "전쟁에서 오직 병기로 살아온 자동수기인형(편지 대필가) 바이올렛 에버가든. 소중한 상관이 마지막으로 남긴 '사랑해'라는 말의 의미를 알기 위해 사람들의 마음을 전하는 편지를 쓰며 감정을 깨달아간다.",
+                reason: "교토 애니메이션 특유의 지극히 아름다운 작화 연출과 매화 눈물을 자극하는 진정성 있는 에피소드 감동의 절정."
+            }
+        ];
+
+        // Quiz Data Options
+        const quizConfig = {
+            genres: [
+                { id: "액션", name: "액션 / 배틀", icon: "fa-bolt" },
+                { id: "로맨스", name: "로맨스 / 연애", icon: "fa-heart" },
+                { id: "판타지", name: "판타지 / 이세계", icon: "fa-wand-magic-sparkles" },
+                { id: "추리/스릴러", name: "추리 / 스릴러", icon: "fa-user-secret" },
+                { id: "슬라이스 오브 라이프/일상", name: "일상 / 힐링", icon: "fa-mug-hot" },
+                { id: "코미디", name: "코미디 / 개그", icon: "fa-face-laugh-squint" },
+                { id: "SF/타임루프", name: "SF / 타임루프", icon: "fa-robot" },
+                { id: "스포츠", name: "스포츠 / 청춘", icon: "fa-baseball-bat-ball" },
+                { id: "드라마", name: "감동 / 드라마", icon: "fa-masks-theater" }
+            ],
+            moods: [
+                { id: "가볍고 유쾌함", name: "가볍고 유쾌하게 웃을 수 있는", desc: "스트레스 없이 신나게 감상" },
+                { id: "어둡고 진지함", name: "어둡고 진지하며 깊이 있는", desc: "몰입감 높고 무거운 분위기" },
+                { id: "짜릿한 액션", name: "화려하고 짜릿한 소름 돋는 액션", desc: "시각적 쾌감과 카타르시스" },
+                { id: "감동적임", name: "가슴 뭉클한 감동과 여운", desc: "눈물샘을 자극하는 스토리가 보고 싶을 때" },
+                { id: "머리 쓰는 두뇌싸움", name: "두뇌 싸움 및 반전 미스터리", desc: "스토리 복선과 수수께끼 풀이" },
+                { id: "힐링/따뜻함", name: "따뜻하고 힐링되는 편안함", desc: "마음이 무해해지는 잔잔한 위로" }
+            ],
+            pacing: [
+                { id: "빠른 전개", name: "지루할 틈 없는 스피디한 속도감", desc: "쉴 새 없이 휘몰아치는 전개" },
+                { id: "탄탄한 복선과 반전", name: "치밀하게 계산된 반전과 복선", desc: "결말을 예측할 수 없는 반전" },
+                { id: "잔잔하고 깊이있음", name: "여유롭고 섬세하게 감성을 쌓는", desc: "인물의 인연과 서사에 집중" },
+                { id: "자극적인 사이다", name: "거침없고 시원시원한 사이다", desc: "답답함 없는 명확한 해결" }
+            ],
+            lengths: [
+                { id: "ALL", name: "상관 없음" },
+                { id: "TV (단편)", name: "단편 (12화 안팎)" },
+                { id: "TV (중편)", name: "중편 (24~50화)" },
+                { id: "TV (장편)", name: "장편 (50화 이상)" },
+                { id: "극장판", name: "극장판 영화" }
+            ],
+            otts: [
+                { id: "라프텔", name: "라프텔" },
+                { id: "넷플릭스", name: "넷플릭스" },
+                { id: "티빙", name: "티빙" },
+                { id: "디즈니+", name: "디즈니+" }
+            ]
+        };
+
+        // User Quiz Selections
+        let userSelections = {
+            genres: [],
+            moods: [],
+            pacing: [],
+            length: "ALL",
+            otts: []
+        };
+
+        let currentQuizStep = 1;
+        let favoritedIds = JSON.parse(localStorage.getItem('anipick_favorites') || '[]');
+        let currentCalculatedResults = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderQuizOptions();
+            updateFavoriteBadge();
+            renderBrowseCatalog();
+        });
+
+        // Dynamic rendering of quiz UI options
+        function renderQuizOptions() {
+            // Step 1: Genres
+            const genreContainer = document.getElementById('genre-options-container');
+            genreContainer.innerHTML = quizConfig.genres.map(g => `
+                <div onclick="toggleSelection('genres', '${g.id}', this)" class="option-card cursor-pointer p-3.5 rounded-2xl glass-card flex items-center space-x-3 border border-gray-800 text-gray-300 hover:text-white hover:border-brand-accent/50 transition-all">
+                    <div class="w-8 h-8 rounded-xl bg-gray-800 flex items-center justify-center text-brand-accent text-sm">
+                        <i class="fa-solid ${g.icon}"></i>
+                    </div>
+                    <span class="text-xs font-bold">${g.name}</span>
+                </div>
+            `).join('');
+
+            // Step 2: Moods
+            const moodContainer = document.getElementById('mood-options-container');
+            moodContainer.innerHTML = quizConfig.moods.map(m => `
+                <div onclick="toggleSelection('moods', '${m.id}', this)" class="option-card cursor-pointer p-4 rounded-2xl glass-card border border-gray-800 text-gray-300 hover:text-white hover:border-purple-500/50 transition-all">
+                    <div class="text-xs font-bold text-white mb-1 flex items-center justify-between">
+                        <span>${m.name}</span>
+                        <i class="fa-regular fa-circle text-gray-600 check-icon text-sm"></i>
+                    </div>
+                    <p class="text-[11px] text-gray-400">${m.desc}</p>
+                </div>
+            `).join('');
+
+            // Step 3: Pacing
+            const paceContainer = document.getElementById('pace-options-container');
+            paceContainer.innerHTML = quizConfig.pacing.map(p => `
+                <div onclick="toggleSelection('pacing', '${p.id}', this)" class="option-card cursor-pointer p-4 rounded-2xl glass-card border border-gray-800 text-gray-300 hover:text-white hover:border-cyan-500/50 transition-all">
+                    <div class="text-xs font-bold text-white mb-1 flex items-center justify-between">
+                        <span>${p.name}</span>
+                        <i class="fa-regular fa-circle text-gray-600 check-icon text-sm"></i>
+                    </div>
+                    <p class="text-[11px] text-gray-400">${p.desc}</p>
+                </div>
+            `).join('');
+
+            // Step 4: Length
+            const lengthContainer = document.getElementById('length-options-container');
+            lengthContainer.innerHTML = quizConfig.lengths.map(l => `
+                <div onclick="selectSingleOption('length', '${l.id}', this)" class="option-card length-btn cursor-pointer p-3 text-center rounded-xl glass-card border border-gray-800 text-xs font-bold ${l.id === 'ALL' ? 'border-brand-accent bg-brand-accent/20 text-white' : 'text-gray-300'} transition-all">
+                    ${l.name}
+                </div>
+            `).join('');
+
+            // Step 4: OTT
+            const ottContainer = document.getElementById('ott-options-container');
+            ottContainer.innerHTML = quizConfig.otts.map(o => `
+                <div onclick="toggleSelection('otts', '${o.id}', this)" class="option-card cursor-pointer p-2.5 text-center rounded-xl glass-card border border-gray-800 text-xs font-bold text-gray-300 hover:border-pink-500/50 transition-all">
+                    ${o.name}
+                </div>
+            `).join('');
+        }
+
+        function toggleSelection(category, value, element) {
+            const index = userSelections[category].indexOf(value);
+            if (index > -1) {
+                userSelections[category].splice(index, 1);
+                element.classList.remove('border-brand-accent', 'bg-brand-accent/20', 'text-white', 'shadow-lg');
+                element.classList.add('border-gray-800', 'text-gray-300');
+                
+                const icon = element.querySelector('.check-icon');
+                if (icon) {
+                    icon.className = 'fa-regular fa-circle text-gray-600 check-icon text-sm';
+                }
+            } else {
+                userSelections[category].push(value);
+                element.classList.add('border-brand-accent', 'bg-brand-accent/20', 'text-white', 'shadow-lg');
+                element.classList.remove('border-gray-800', 'text-gray-300');
+
+                const icon = element.querySelector('.check-icon');
+                if (icon) {
+                    icon.className = 'fa-solid fa-circle-check text-brand-accent check-icon text-sm';
+                }
+            }
+        }
+
+        function selectSingleOption(category, value, element) {
+            userSelections[category] = value;
+            document.querySelectorAll('.length-btn').forEach(btn => {
+                btn.classList.remove('border-brand-accent', 'bg-brand-accent/20', 'text-white');
+                btn.classList.add('border-gray-800', 'text-gray-300');
+            });
+            element.classList.add('border-brand-accent', 'bg-brand-accent/20', 'text-white');
+            element.classList.remove('border-gray-800', 'text-gray-300');
+        }
+
+        function moveQuizStep(delta) {
+            // Validation check
+            if (delta > 0 && currentQuizStep === 1 && userSelections.genres.length === 0) {
+                showToast('최소 1개 이상의 장르를 선택해 주세요!', 'fa-triangle-exclamation', 'text-yellow-400');
+                return;
+            }
+
+            const nextStep = currentQuizStep + delta;
+            if (nextStep < 1 || nextStep > 4) return;
+
+            document.getElementById(`step-${currentQuizStep}`).classList.add('hidden');
+            document.getElementById(`step-${nextStep}`).classList.remove('hidden');
+
+            currentQuizStep = nextStep;
+
+            // Update Header & Progress Bar
+            document.getElementById('step-indicator').innerText = `STEP ${currentQuizStep} OF 4`;
+            document.getElementById('quiz-progress').style.width = `${(currentQuizStep / 4) * 100}%`;
+
+            const titles = ["선호하는 장르 선택", "분위기 및 감성 선택", "전개 방식 및 스타일", "시청 포맷 및 OTT 선택"];
+            document.getElementById('step-title-display').innerText = titles[currentQuizStep - 1];
+
+            // Control Buttons
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const submitBtn = document.getElementById('submit-quiz-btn');
+
+            if (currentQuizStep === 1) {
+                prevBtn.classList.add('invisible');
+            } else {
+                prevBtn.classList.remove('invisible');
+            }
+
+            if (currentQuizStep === 4) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+
+        function calculateAndShowResults() {
+            // Show loading animation or instant calculate
+            const scoredList = animeDatabase.map(anime => {
+                let score = 0;
+                let maxPossible = 0;
+
+                // 1. Genre Score (Weight: 40)
+                if (userSelections.genres.length > 0) {
+                    maxPossible += 40;
+                    const matchedGenres = anime.genres.filter(g => userSelections.genres.includes(g));
+                    score += (matchedGenres.length / userSelections.genres.length) * 40;
+                }
+
+                // 2. Mood Score (Weight: 30)
+                if (userSelections.moods.length > 0) {
+                    maxPossible += 30;
+                    const matchedMoods = anime.moods.filter(m => userSelections.moods.includes(m));
+                    score += (matchedMoods.length / userSelections.moods.length) * 30;
+                }
+
+                // 3. Pacing Score (Weight: 20)
+                if (userSelections.pacing.length > 0) {
+                    maxPossible += 20;
+                    const matchedPacing = anime.pacing.filter(p => userSelections.pacing.includes(p));
+                    score += (matchedPacing.length / userSelections.pacing.length) * 20;
+                }
+
+                // 4. Format/Length Score (Weight: 10)
+                if (userSelections.length !== "ALL") {
+                    maxPossible += 10;
+                    if (anime.format.includes(userSelections.length)) {
+                        score += 10;
+                    }
+                }
+
+                // Calculate percentage
+                let percentage = maxPossible > 0 ? Math.round((score / maxPossible) * 100) : 75;
+                
+                // Add natural variance base rating
+                percentage = Math.min(99, Math.max(65, percentage + Math.floor(anime.rating * 4)));
+
+                return {
+                    ...anime,
+                    matchPercentage: percentage
+                };
+            });
+
+            // Sort by match percentage descending
+            scoredList.sort((a, b) => b.matchPercentage - a.matchPercentage);
+            currentCalculatedResults = scoredList;
+
+            // Render Results View
+            renderRecommendationResults();
+            switchTab('results');
+
+            // Summary text
+            const selectedKeywords = [...userSelections.genres, ...userSelections.moods].slice(0, 4).join(', ');
+            document.getElementById('user-preference-summary-text').innerText = `분석된 맞춤 추천 키워드: ${selectedKeywords || '전체 고득점 명작'}`;
+            document.getElementById('result-count-text').innerText = `${scoredList.length}개의 맞춤작`;
+
+            showToast('취향 분석 완료! 최고의 명작들을 가져왔습니다.', 'fa-sparkles', 'text-yellow-300');
+        }
+
+        function renderRecommendationResults() {
+            const container = document.getElementById('recommendation-grid');
+            container.innerHTML = currentCalculatedResults.map(anime => createAnimeCardHtml(anime, true)).join('');
+        }
+
+        function sortResults(criterion) {
+            document.getElementById('sort-match').className = criterion === 'match' ? 
+                'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-accent text-white border border-brand-accent transition-all' : 
+                'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:text-white transition-all';
+
+            document.getElementById('sort-rating').className = criterion === 'rating' ? 
+                'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-accent text-white border border-brand-accent transition-all' : 
+                'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:text-white transition-all';
+
+            if (criterion === 'match') {
+                currentCalculatedResults.sort((a, b) => b.matchPercentage - a.matchPercentage);
+            } else if (criterion === 'rating') {
+                currentCalculatedResults.sort((a, b) => b.rating - a.rating);
+            }
+            renderRecommendationResults();
+        }
+
+        function createAnimeCardHtml(anime, showMatchBadge = false) {
+            const isFav = favoritedIds.includes(anime.id);
+            return `
+                <div class="glass-card rounded-2xl overflow-hidden flex flex-col justify-between group cursor-pointer border border-gray-800 hover:border-brand-accent/50 transition-all" onclick="openDetailModal(${anime.id})">
+                    <div>
+                        <!-- Cover Image Container -->
+                        <div class="relative h-48 w-full overflow-hidden">
+                            <img src="${anime.img}" alt="${anime.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-brand-cardBg via-transparent to-black/30"></div>
+                            
+                            ${showMatchBadge ? `
+                                <div class="absolute top-3 left-3 bg-brand-accent/90 backdrop-blur-md text-white text-[11px] font-black px-2.5 py-1 rounded-full shadow-lg flex items-center space-x-1 border border-white/20">
+                                    <i class="fa-solid fa-fire text-yellow-300"></i>
+                                    <span>${anime.matchPercentage}% 매칭</span>
+                                </div>
+                            ` : ''}
+
+                            <!-- Favorite Button -->
+                            <button onclick="event.stopPropagation(); toggleFavorite(${anime.id})" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition-all border border-white/10">
+                                <i class="${isFav ? 'fa-solid text-pink-500' : 'fa-regular text-gray-300'} fa-heart text-sm"></i>
+                            </button>
+
+                            <!-- Title Overlay -->
+                            <div class="absolute bottom-2 left-3 right-3">
+                                <span class="text-[10px] font-bold text-gray-300 uppercase tracking-wider">${anime.format} • ${anime.year}</span>
+                                <h3 class="text-base font-bold text-white leading-tight truncate">${anime.title}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="p-4 space-y-3">
+                            <!-- Genre Badges -->
+                            <div class="flex flex-wrap gap-1.5">
+                                ${anime.genres.map(g => `<span class="px-2 py-0.5 rounded-md bg-gray-800 text-[10px] font-semibold text-gray-300 border border-gray-700">${g}</span>`).join('')}
+                            </div>
+
+                            <!-- Short Synopsis -->
+                            <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed">
+                                ${anime.synopsis}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer -->
+                    <div class="px-4 py-3 bg-gray-900/40 border-t border-gray-800/60 flex items-center justify-between text-xs">
+                        <div class="flex items-center text-yellow-400 font-bold">
+                            <i class="fa-solid fa-star mr-1 text-xs"></i>
+                            <span>${anime.rating}</span>
+                        </div>
+                        <div class="text-[11px] text-brand-accent font-semibold flex items-center group-hover:translate-x-1 transition-transform">
+                            상세보기 <i class="fa-solid fa-chevron-right ml-1 text-[9px]"></i>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let selectedBrowseGenre = 'ALL';
+
+        function renderBrowseCatalog() {
+            const genreContainer = document.getElementById('browse-genre-tags');
+            
+            // Render filter buttons once
+            if (genreContainer.children.length <= 2) {
+                quizConfig.genres.forEach(g => {
+                    const btn = document.createElement('button');
+                    btn.className = 'genre-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-gray-800 text-gray-300 hover:text-white flex-shrink-0 transition-all border border-gray-700';
+                    btn.innerText = g.name;
+                    btn.onclick = () => toggleBrowseGenreFilter(g.id);
+                    genreContainer.appendChild(btn);
+                });
+            }
+
+            filterBrowseCatalog();
+        }
+
+        function toggleBrowseGenreFilter(genreId) {
+            selectedBrowseGenre = genreId;
+            filterBrowseCatalog();
+        }
+
+        function filterBrowseCatalog() {
+            const query = document.getElementById('browse-search-input').value.toLowerCase().trim();
+            const container = document.getElementById('browse-grid');
+
+            const filtered = animeDatabase.filter(anime => {
+                const matchesGenre = selectedBrowseGenre === 'ALL' || anime.genres.includes(selectedBrowseGenre);
+                const matchesSearch = anime.title.toLowerCase().includes(query) || 
+                                      anime.subTitle.toLowerCase().includes(query) ||
+                                      anime.genres.some(g => g.toLowerCase().includes(query));
+                return matchesGenre && matchesSearch;
+            });
+
+            container.innerHTML = filtered.map(anime => createAnimeCardHtml(anime, false)).join('');
+        }
+
+        // Render Favorites
+        function renderFavorites() {
+            const container = document.getElementById('favorites-grid');
+            const emptyState = document.getElementById('favorites-empty');
+
+            const favoritedAnimeList = animeDatabase.filter(a => favoritedIds.includes(a.id));
+
+            if (favoritedAnimeList.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                container.innerHTML = favoritedAnimeList.map(anime => createAnimeCardHtml(anime, false)).join('');
+            }
+        }
+
+        function toggleFavorite(id) {
+            const index = favoritedIds.indexOf(id);
+            if (index > -1) {
+                favoritedIds.splice(index, 1);
+                showToast('보관함에서 삭제되었습니다.', 'fa-heart-crack', 'text-gray-400');
+            } else {
+                favoritedIds.push(id);
+                showToast('보관함에 저장되었습니다!', 'fa-heart', 'text-pink-500');
+            }
+
+            localStorage.setItem('anipick_favorites', JSON.stringify(favoritedIds));
+            updateFavoriteBadge();
+
+            // Refresh view if on results or favorites
+            renderFavorites();
+            if (currentCalculatedResults.length > 0) renderRecommendationResults();
+            filterBrowseCatalog();
+        }
+
+        function updateFavoriteBadge() {
+            document.getElementById('favorite-count').innerText = favoritedIds.length;
+        }
+
+        function openDetailModal(id) {
+            const anime = animeDatabase.find(a => a.id === id);
+            if (!anime) return;
+
+            document.getElementById('modal-img').src = anime.img;
+            document.getElementById('modal-title').innerText = anime.title;
+            document.getElementById('modal-sub-title').innerText = `${anime.subTitle} (${anime.year})`;
+            document.getElementById('modal-rating').innerText = `★ ${anime.rating}`;
+            document.getElementById('modal-episodes').innerText = anime.episodes;
+            document.getElementById('modal-year').innerText = anime.year;
+            document.getElementById('modal-synopsis').innerText = anime.synopsis;
+
+            // Badges
+            const badgesContainer = document.getElementById('modal-badges');
+            badgesContainer.innerHTML = anime.genres.map(g => `<span class="bg-brand-accent/80 text-white font-bold text-[10px] px-2 py-0.5 rounded-md">${g}</span>`).join('');
+
+            // OTT Badges
+            const ottContainer = document.getElementById('modal-ott-tags');
+            ottContainer.innerHTML = anime.ott.map(o => `<span class="bg-gray-800 text-gray-200 border border-gray-700 text-xs font-semibold px-2.5 py-1 rounded-lg"><i class="fa-solid fa-circle-play mr-1.5 text-brand-accent"></i>${o}</span>`).join('');
+
+            // Reason Box
+            const reasonBox = document.getElementById('modal-reason-box');
+            if (anime.reason) {
+                reasonBox.classList.remove('hidden');
+                document.getElementById('modal-reason-text').innerText = anime.reason;
+            } else {
+                reasonBox.classList.add('hidden');
+            }
+
+            // Favorite Button state
+            const favBtn = document.getElementById('modal-fav-btn');
+            const isFav = favoritedIds.includes(anime.id);
+            favBtn.innerHTML = `<i class="${isFav ? 'fa-solid text-pink-500' : 'fa-regular'} fa-heart mr-2"></i>${isFav ? '보관됨' : '보관함 저장'}`;
+            favBtn.onclick = () => {
+                toggleFavorite(anime.id);
+                openDetailModal(anime.id); // Refresh modal state
+            };
+
+            // Search Link
+            document.getElementById('modal-search-link').href = `https://www.google.com/search?q=애니+${encodeURIComponent(anime.title)}`;
+
+            // Show Modal
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        function switchTab(tabId) {
+            ['quiz', 'results', 'browse', 'favorites'].forEach(id => {
+                const sec = document.getElementById(`tab-${id}`);
+                const btn = document.getElementById(`nav-btn-${id}`);
+                if (sec) sec.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('bg-brand-accent/20', 'text-white', 'border', 'border-brand-accent/40');
+                    btn.classList.add('text-gray-300');
+                }
+            });
+
+            const targetSec = document.getElementById(`tab-${tabId}`);
+            const targetBtn = document.getElementById(`nav-btn-${tabId}`);
+
+            if (targetSec) targetSec.classList.remove('hidden');
+            if (targetBtn) {
+                targetBtn.classList.add('bg-brand-accent/20', 'text-white', 'border', 'border-brand-accent/40');
+                targetBtn.classList.remove('text-gray-300');
+            }
+
+            if (tabId === 'favorites') renderFavorites();
+            if (tabId === 'browse') renderBrowseCatalog();
+        }
+
+        function shareResults() {
+            const dummyUrl = window.location.href;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(dummyUrl);
+            } else {
+                document.execCommand('copy');
+            }
+            showToast('추천 결과 링크가 클립보드에 복사되었습니다!', 'fa-share-nodes', 'text-brand-neon');
+        }
+
+        function showToast(message, iconClass = 'fa-circle-check', iconColor = 'text-brand-neon') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            toastIcon.className = `fa-solid ${iconClass} ${iconColor} text-lg`;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
